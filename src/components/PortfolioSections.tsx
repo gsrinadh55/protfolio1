@@ -760,6 +760,7 @@ export const ContactSection: React.FC = () => {
   const [name, setName] = useState('');
   const [clientEmail, setClientEmail] = useState('');
   const [serviceType, setServiceType] = useState('E-Commerce Store');
+  const [customService, setCustomService] = useState('');
   const [brief, setBrief] = useState('');
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [mailStatus, setMailStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
@@ -775,18 +776,23 @@ export const ContactSection: React.FC = () => {
     }
   };
 
+  const resolvedService =
+    serviceType === 'Other' && customService.trim()
+      ? `Other (${customService.trim()})`
+      : serviceType;
+
   const buildMessage = () => {
     const sender = name.trim() || 'A client';
     const reply = clientEmail.trim() ? ` (${clientEmail.trim()})` : '';
     const details = brief.trim() || 'Looking to discuss scope and timeline.';
-    return `Hi Srinadh, I'm ${sender}${reply}. Service: ${serviceType}.\n\n${details}`;
+    return `Hi Srinadh, I'm ${sender}${reply}. Service: ${resolvedService}.\n\n${details}`;
   };
 
   const whatsappSubmitUrl = `https://wa.me/91${CONTACT.phoneRaw}?text=${encodeURIComponent(
     buildMessage()
   )}`;
   const mailtoLink = `mailto:${CONTACT.email}?subject=${encodeURIComponent(
-    `Project — ${serviceType}`
+    `Project — ${resolvedService}`
   )}&body=${encodeURIComponent(buildMessage())}`;
 
   const web3FormsKey = (import.meta.env.VITE_WEB3FORMS_KEY ?? '').trim();
@@ -814,12 +820,12 @@ export const ContactSection: React.FC = () => {
           },
           body: JSON.stringify({
             access_key: web3FormsKey,
-            subject: `Portfolio Inquiry — ${serviceType}`,
+            subject: `Portfolio Inquiry — ${resolvedService}`,
             from_name: name.trim() || 'Portfolio Visitor',
             name: name.trim() || 'Portfolio Visitor',
             email: clientEmail.trim(),
             replyto: clientEmail.trim(),
-            service: serviceType,
+            service: resolvedService,
             message: brief.trim() || 'Looking to discuss scope and timeline.',
           }),
         });
@@ -839,8 +845,8 @@ export const ContactSection: React.FC = () => {
             name: name.trim() || 'Portfolio Visitor',
             email: clientEmail.trim(),
             _replyto: clientEmail.trim(),
-            _subject: `Portfolio Inquiry — ${serviceType}`,
-            service: serviceType,
+            _subject: `Portfolio Inquiry — ${resolvedService}`,
+            service: resolvedService,
             message: brief.trim() || 'Looking to discuss scope and timeline.',
             _template: 'table',
             _captcha: 'false',
@@ -857,6 +863,7 @@ export const ContactSection: React.FC = () => {
       setMailFeedback(`Sent to ${CONTACT.email}. I will reply soon.`);
       setName('');
       setClientEmail('');
+      setCustomService('');
       setBrief('');
     } catch (err) {
       setMailStatus('error');
@@ -982,7 +989,18 @@ export const ContactSection: React.FC = () => {
                 <option>ERP Software</option>
                 <option>n8n & AI Voice Automation</option>
                 <option>Video Editing (Captions + Voiceover)</option>
+                <option>Other</option>
               </select>
+              {serviceType === 'Other' && (
+                <input
+                  type="text"
+                  aria-label="Other service details"
+                  value={customService}
+                  onChange={(e) => setCustomService(e.target.value)}
+                  placeholder="Specify service or requirement (optional)"
+                  className="w-full rounded-lg border border-[#262a37] bg-[#08090c] px-3.5 py-2.5 text-sm text-[#f4f2ec] placeholder:text-[#666a76] focus:border-[#e8a838] focus:outline-none"
+                />
+              )}
               <textarea
                 aria-label="Project details"
                 rows={3}
