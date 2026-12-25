@@ -790,6 +790,8 @@ export const ContactSection: React.FC = () => {
   )}&body=${encodeURIComponent(buildMessage())}`;
 
   const web3FormsKey = (import.meta.env.VITE_WEB3FORMS_KEY ?? '').trim();
+  const hasWeb3FormsKey =
+    Boolean(web3FormsKey) && web3FormsKey !== 'YOUR_WEB3FORMS_ACCESS_KEY';
 
   const handleSendEmail = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -799,37 +801,56 @@ export const ContactSection: React.FC = () => {
       return;
     }
 
-    if (!web3FormsKey || web3FormsKey === 'YOUR_WEB3FORMS_ACCESS_KEY') {
-      setMailStatus('error');
-      setMailFeedback('Add VITE_WEB3FORMS_KEY in .env.local to enable direct email.');
-      return;
-    }
-
     setMailStatus('sending');
     setMailFeedback('');
 
     try {
-      const response = await fetch('https://api.web3forms.com/submit', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-        },
-        body: JSON.stringify({
-          access_key: web3FormsKey,
-          subject: `Portfolio Inquiry — ${serviceType}`,
-          from_name: name.trim() || 'Portfolio Visitor',
-          name: name.trim() || 'Portfolio Visitor',
-          email: clientEmail.trim(),
-          replyto: clientEmail.trim(),
-          service: serviceType,
-          message: brief.trim() || 'Looking to discuss scope and timeline.',
-        }),
-      });
+      if (hasWeb3FormsKey) {
+        const response = await fetch('https://api.web3forms.com/submit', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+          },
+          body: JSON.stringify({
+            access_key: web3FormsKey,
+            subject: `Portfolio Inquiry — ${serviceType}`,
+            from_name: name.trim() || 'Portfolio Visitor',
+            name: name.trim() || 'Portfolio Visitor',
+            email: clientEmail.trim(),
+            replyto: clientEmail.trim(),
+            service: serviceType,
+            message: brief.trim() || 'Looking to discuss scope and timeline.',
+          }),
+        });
 
-      const data = await response.json().catch(() => null);
-      if (!response.ok || !data?.success) {
-        throw new Error(data?.message || 'Unable to send email right now.');
+        const data = await response.json().catch(() => null);
+        if (!response.ok || !data?.success) {
+          throw new Error(data?.message || 'Unable to send email right now.');
+        }
+      } else {
+        const response = await fetch(`https://formsubmit.co/ajax/${CONTACT.email}`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+          },
+          body: JSON.stringify({
+            name: name.trim() || 'Portfolio Visitor',
+            email: clientEmail.trim(),
+            _replyto: clientEmail.trim(),
+            _subject: `Portfolio Inquiry — ${serviceType}`,
+            service: serviceType,
+            message: brief.trim() || 'Looking to discuss scope and timeline.',
+            _template: 'table',
+            _captcha: 'false',
+          }),
+        });
+
+        const data = await response.json().catch(() => null);
+        if (!response.ok || (data && (data.success === false || data.success === 'false'))) {
+          throw new Error(data?.message || 'Unable to send email right now.');
+        }
       }
 
       setMailStatus('sent');
